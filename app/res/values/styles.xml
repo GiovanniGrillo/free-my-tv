@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The light background already in the window: opening the home screen never flashes another color. -->
-    <color name="home_background">#EBEBF0</color>
+    <!-- The window the home screen (and Settings) starts in, before the first frame. Personal build: dark, like the
+         dark theme with the photo behind the clock on both TVs; upstream's light #EBEBF0 stayed on screen for the
+         whole cold start (after a film, when Fire OS had closed the home screen) and then went dark. -->
+    <color name="home_background">#151210</color>
 
     <style name="FreeMyTV.Home" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/home_background</item>

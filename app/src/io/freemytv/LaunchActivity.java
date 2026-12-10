@@ -12,7 +12,7 @@ import android.os.Bundle;
 public class LaunchActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Class<?> target = HomeMode.FIRE_TV ? HomeActivity.class : SettingsActivity.class;
+        Class<?> target = HomeMode.FIRE_TV ? FireHomeActivity.class : SettingsActivity.class;   // HomeActivity hands Fire TV over to it anyway
         startActivity(new Intent(this, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         finish();
         overridePendingTransition(0, 0);

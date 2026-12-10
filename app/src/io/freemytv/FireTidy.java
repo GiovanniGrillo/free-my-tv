@@ -15,7 +15,8 @@ import java.util.Arrays;
  * app, then every 30 minutes (the home screen starts the chain again if it broke).
  *
  * Every 30 minutes it also closes what runs in the background for nothing (KILL_BACKGROUND_PROCESSES, as Android does
- * itself when it needs memory): Amazon's apps from firetv/disabled.txt that turned themselves back on, and the streaming
+ * itself when it needs memory): Amazon's apps from firetv/disabled.txt that turned themselves back on, the fifth pass
+ * and what Amazon refuses to turn off (MORE), and the streaming
  * apps left open behind, but never Prime Video, Netflix, Spotify or YouTube (MAIN_APPS). Android only lets this close
  * background processes: the app in front, music that plays (a
  * foreground service) and persistent system pieces stay; Amazon's home screen, Live TV and its tuner (Vewd), settings,
@@ -100,6 +101,36 @@ final class FireTidy {
             "com.amazon.alta.h2clientservice"
     };
 
+    /**
+     * The fifth pass (firetv/disabled-more.txt: telemetry, ads, shopping, helpers) and what Amazon refuses to turn off at
+     * all: closed at every check, on or off (a turned-off app has no process, so nothing happens then). The ones that
+     * start again by themselves are closed again 30 minutes later.
+     */
+    private static final String[] MORE = {
+            "com.amazon.ftvads.deeplinking",   // the ads' links: Amazon refuses to turn it off
+            "com.amazon.device.logmanager",
+            "com.amazon.device.crashmanager",
+            "com.amazon.device.metrics",
+            "com.amazon.tv.fw.metrics",
+            "com.amazon.webview.metrics.service",
+            "com.amazon.tv.csapp",
+            "com.amazon.diode",
+            "com.amazon.kso.blackbird",
+            "com.amazon.videoads.app",
+            "com.amazon.storm.loyalty",
+            "com.amazon.device.sale.service",
+            "com.amazon.shoptv.firetv.client",
+            "com.amazon.alexashopping",
+            "com.amazon.tigris",
+            "com.amazon.naatyam",
+            "com.amazon.kor.demo",
+            "com.amazon.precog",
+            "com.amazon.sharingservice.android.client.proxy",
+            "com.amazon.wifilocker",
+            "com.amazon.bueller.notification",
+            "com.amazon.ags.app"
+    };
+
     /** Amazon's own media apps beyond the main ones (system apps, so not found by the installed-apps rule). */
     private static final String[] AMAZON_MEDIA = {"com.amazon.bueller.music"};   // not the Appstore: it may be updating an app
 
@@ -170,6 +201,7 @@ final class FireTidy {
             } catch (IllegalArgumentException e) {   // not on this TV
             }
         }
+        close.addAll(Arrays.asList(MORE));
         close.addAll(Arrays.asList(AMAZON_MEDIA));
         Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
         for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(launcher, 0)) {

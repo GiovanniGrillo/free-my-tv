@@ -20,7 +20,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Your own photos. A computer puts them in the app's external files folder (tools/photos.py: adb push to
@@ -309,7 +308,7 @@ final class Photos {
 
     // MARK: - The home screen's background
 
-    private static final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private static final ExecutorService worker = Background.single("photos");
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static File built, building;
     /** Who asked while it was being built: all are told once it's ready (the home screen redraws then). */
@@ -345,10 +344,10 @@ final class Photos {
                 Backdrop b = null;
                 long t0 = android.os.SystemClock.uptimeMillis();
                 try {
-                    Bitmap src = BitmapFactory.decodeFile(want.getPath());
+                    Bitmap src = Backdrop.decodeForScreen(want);
                     if (src != null) b = Backdrop.make(src, true, true);
                     AppLog.w("photos: background " + want.getName() + " ready in " + (android.os.SystemClock.uptimeMillis() - t0) + " ms");
-                } catch (RuntimeException | OutOfMemoryError e) {
+                } catch (IOException | RuntimeException | OutOfMemoryError e) {
                     AppLog.w("photos: background from " + want.getName() + ": " + e.getMessage());
                 }
                 List<Runnable> tell;

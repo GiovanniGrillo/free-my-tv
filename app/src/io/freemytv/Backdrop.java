@@ -35,7 +35,8 @@ final class Backdrop {
         return longest > 0 ? Math.min(1f, longest / 1920f) : 1f;
     }
 
-    private static int ui(int px) {
+    /** A size made for a 1920×1080 UI, at this TV's UI (2/3 of it on a 720p one). */
+    static int ui(int px) {
         return Math.round(px * UI_SCALE);
     }
     final Bitmap image;
@@ -149,14 +150,15 @@ final class Backdrop {
             // Light design: everything comes from the photo without scrims.
             // The wide card is far wider than the photo: its strip comes off the bottom (under the card's text), not
             // half off the top.
-            Bitmap wide = card(out, WIDE_W, WIDE_H, 0);
+            Bitmap wide = own ? null : card(out, WIDE_W, WIDE_H, 0);   // your photo is never on a card
             int[] frost = reduce(out, FW, FH, BLUR_RADIUS[blur], 3);
             int[] light = whiten(frost.clone(), 0.82f * Look.MILK);
             int[] glass = reduce(out, GW, GH, 2, 2);
             int[] lightGlass = whiten(glass.clone(), 0.74f * Look.MILK);
             int[] night = darken(frost.clone(), 0.76f);
             int[] nightGlass = darken(glass, 0.56f);
-            if (own) return new Backdrop(out, frost, wide, light, lightGlass, night, nightGlass);   // kept, sharp
+            // Kept, sharp, in GPU memory only: 8 MB the home screen's process no longer holds, and no upload when it shows
+            if (own) return new Backdrop(gpu(out), frost, wide, light, lightGlass, night, nightGlass);
             out.recycle();
             return new Backdrop(null, frost, null, wide, light, lightGlass, night, nightGlass);
         }
@@ -279,11 +281,38 @@ final class Backdrop {
         return out == full ? gpu(full.copy(Bitmap.Config.ARGB_8888, false)) : gpu(out);
     }
 
-    /** The center of the image at that aspect ratio (the image itself when it already has it). */
+    /** The center of the image at that aspect ratio (the image itself when it already has it, mutable or not). */
     private static Bitmap center(Bitmap b, float ratio) {
         int cw = Math.min(b.getWidth(), Math.round(b.getHeight() * ratio));
         int ch = Math.min(b.getHeight(), Math.round(cw / ratio));
+        if (cw == b.getWidth() && ch == b.getHeight()) return b;
         return Bitmap.createBitmap(b, (b.getWidth() - cw) / 2, (b.getHeight() - ch) / 2, cw, ch);
+    }
+
+    /**
+     * One of your photos from disk, for make(own): decoded straight at the size its 16:9 middle has on this screen (the
+     * decoder scales it in the same pass) and mutable, so make() copies nothing at full size. Never enlarged here
+     * (make() does that, as before). Null if unreadable.
+     */
+    static Bitmap decodeForScreen(java.io.File f) throws java.io.IOException {
+        android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeFile(f.getPath(), bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        int cw = Math.min(bounds.outWidth, Math.round(bounds.outHeight * (float) W / H));
+        android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+        opts.inMutable = true;
+        if (cw > W) {
+            opts.inScaled = true;
+            opts.inDensity = cw;
+            opts.inTargetDensity = W;
+        }
+        Bitmap b;
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {   // the path form reads the whole file first
+            b = android.graphics.BitmapFactory.decodeFileDescriptor(in.getFD(), null, opts);
+        }
+        if (b != null) b.setDensity(Bitmap.DENSITY_NONE);
+        return b;
     }
 
     /** Copies it to GPU memory (cheap to draw; the process doesn't keep the pixels). */
